@@ -3,120 +3,82 @@
 const __M = {};
 // ===== config.mjs =====
 __M['config'] = (function () {
-// RAFAZAS - configuração (ordem das combinações e perfis das IAs).
-// Pode ser editada; depois rode "node tools/build.mjs" para gerar a versão final.
-const CONFIG = {
-  "ordem_combinacoes": [
-    "quina",
-    "seq5_naipe",
-    "quadra",
-    "seq4_naipe",
-    "full_house",
-    "seq5",
-    "flush",
-    "seq3_naipe",
-    "trinca",
-    "dois_pares",
-    "par"
-  ],
-  "padrao": {
-    "temperatura": 0.1,
-    "memoria": 2,
-    "esquecimento": 0.0,
-    "curva_valor": 1.6,
-    "peso_colecao": 1.0,
-    "peso_vaza": 1.0,
-    "peso_mao": 0.5,
-    "peso_futuro": 0.6,
-    "custo_entregar": 0.4,
-    "peso_negar": 0.3,
-    "penalidade_abrir": 0.3,
-    "bonus_ultimo": 0.8,
-    "peso_trunfo_mesa": 0.5,
-    "disputa": 0.7,
-    "risco_habilidade": 0.2,
-    "amostras_mc": 0,
-    "custo_habilidade": 1.0,
-    "custo_mao_menor": 0.35,
-    "alvo_habilidades": 2.5,
-    "penalidade_excesso": 0.8,
-    "peso_h01": 1.0,
-    "fator_rodada_h01": [
-      0.2,
-      0.6,
-      1.0,
-      1.3
-    ],
-    "peso_h23": 1.0,
-    "peso_h45": 1.0,
-    "peso_h67": 1.0,
-    "peso_h89": 1.0,
-    "bonus_blefe": 0.4,
-    "taxa_blefe": 0.5,
-    "q_base": 0.12,
-    "q_mao": 0.25,
-    "q_mesa": 0.12,
-    "manter_mao": 0.85
-  },
-  "perfis": {
-    "iniciante": {
-      "temperatura": 0.3,
-      "memoria": 0,
-      "peso_futuro": 0.2,
-      "bonus_blefe": 0.0,
-      "custo_entregar": 0.1,
-      "peso_negar": 0.0
-    },
-    "disputador": {
-      "peso_vaza": 1.6,
-      "peso_colecao": 0.85,
-      "penalidade_abrir": 0.1,
-      "bonus_ultimo": 0.4
-    },
-    "colecionador": {
-      "peso_vaza": 0.6,
-      "peso_colecao": 1.3,
-      "bonus_ultimo": 1.0,
-      "custo_entregar": 0.6
-    },
-    "manipulador": {
-      "peso_h67": 1.6,
-      "peso_h89": 1.6,
-      "bonus_ultimo": 1.4,
-      "peso_trunfo_mesa": 1.0,
-      "alvo_habilidades": 3.0
-    },
-    "oportunista": {
-      "memoria": 2,
-      "peso_negar": 0.45
-    },
-    "calculista": {
-      "temperatura": 0.1,
-      "memoria": 2,
-      "amostras_mc": 24,
-      "peso_negar": 0.45
-    }
-  }
+// RAFAZAS - configuração: ordem das combinações, perfis (estilo) e níveis (dificuldade).
+// Valores finais de um bot = padrao  +  perfil  +  nível (o nível tem a última palavra).
+// No nível, 'x_parametro' MULTIPLICA o valor do perfil (preserva o estilo); sem 'x_' substitui.
+const VERSAO = 'v1.1';
+
+const MODOS = {
+  standard: { nome: 'standard', maoInicial: 4, compra: true },
+  developing: { nome: 'developing', maoInicial: 8, compra: false },
 };
 
-return { CONFIG };
+const CONFIG = {
+  ordem_combinacoes: ['quina', 'seq5_naipe', 'quadra', 'seq4_naipe', 'full_house', 'seq5', 'flush',
+    'seq3_naipe', 'trinca', 'dois_pares', 'par'],
+  padrao: {
+    temperatura: 0.10, memoria: 2, esquecimento: 0.0, curva_valor: 1.6,
+    peso_colecao: 1.0, peso_vaza: 1.0, peso_mao: 0.5, peso_futuro: 0.6,
+    custo_entregar: 0.4, peso_negar: 0.3, penalidade_abrir: 0.3,
+    bonus_ultimo: 0.8, peso_trunfo_mesa: 0.5,
+    disputa: 0.7, risco_habilidade: 0.2, amostras_mc: 0,
+    custo_habilidade: 1.0, custo_mao_menor: 0.35, alvo_habilidades: 2.5, penalidade_excesso: 0.8,
+    peso_h01: 1.0, fator_rodada_h01: [0.2, 0.6, 1.0, 1.3],
+    peso_h23: 1.0, peso_h45: 1.0, peso_h67: 1.0, peso_h89: 1.0,
+    bonus_blefe: 0.4, taxa_blefe: 0.5,
+    q_base: 0.12, q_mao: 0.25, q_mesa: 0.12, manter_mao: 0.85,
+    otimismo: 1.0, custo_mao_vazia: 2.0,
+  },
+  // perfis = estilo de jogo
+  perfis: {
+    disputador: { peso_vaza: 1.6, peso_colecao: 0.85, penalidade_abrir: 0.1, bonus_ultimo: 0.4 },
+    colecionador: { peso_vaza: 0.6, peso_colecao: 1.3, bonus_ultimo: 1.0, custo_entregar: 0.6 },
+    manipulador: { peso_h67: 1.6, peso_h89: 1.6, bonus_ultimo: 1.4, peso_trunfo_mesa: 1.0, alvo_habilidades: 3.0 },
+    oportunista: { memoria: 2, peso_negar: 0.45 },
+    calculista: { temperatura: 0.10, memoria: 2, amostras_mc: 24, peso_negar: 0.45 },
+  },
+  // níveis = quanto o bot "enxerga" do jogo
+  niveis: {
+    facil: {
+      temperatura: 0.35, memoria: 0, peso_futuro: 0.1, custo_entregar: 0.0, peso_negar: 0.0, peso_mao: 0.0,
+      curva_valor: 0.8, risco_habilidade: 0.0, bonus_ultimo: 0.0, otimismo: 3.0, x_peso_h67: 0.4, x_peso_h89: 0.4,
+      taxa_blefe: 0.0, bonus_blefe: 0.0, amostras_mc: 0, custo_mao_vazia: 0.5,
+    },
+    normal: {
+      temperatura: 0.25, memoria: 1, peso_futuro: 0.3, custo_entregar: 0.15, peso_negar: 0.1, peso_mao: 0.15,
+      curva_valor: 1.0, risco_habilidade: 0.1, x_bonus_ultimo: 0.5, otimismo: 2.3, x_peso_h67: 0.7, x_peso_h89: 0.7,
+      taxa_blefe: 0.3, amostras_mc: 0, custo_mao_vazia: 1.2,
+    },
+    dificil: {},   // especialista: usa os valores do padrão e do perfil
+  },
+};
+
+function paramsBot(perfil, nivel) {
+  const p = { ...CONFIG.padrao, ...CONFIG.perfis[perfil] };
+  for (const [k, v] of Object.entries(CONFIG.niveis[nivel] || {})) {
+    if (k.startsWith('x_')) p[k.slice(2)] = p[k.slice(2)] * v;
+    else p[k] = v;
+  }
+  return p;
+}
+
+return { VERSAO, MODOS, CONFIG, paramsBot };
 })();
 // ===== engine.mjs =====
 __M['engine'] = (function () {
-// RAFAZAS - motor de regras (tradução da versão Python revisada).
-// Não toma decisões: aplica as regras e pede cada escolha aos jogadores.
-// Os métodos de decisão dos jogadores podem devolver valores ou Promises
-// (o jogador humano devolve Promises que se resolvem com os cliques).
+// RAFAZAS - motor de regras.
+// Opções de regra: { maoInicial: 4, compra: true } (standard)
+//                  { maoInicial: 8, compra: false } (developing)
+// Quem termina sem cartas na mão joga com as conquistadas + carta da mesa.
 
 const SUITS = ['R', 'B', 'Y'];
 const SUIT_NAMES = { R: 'vermelho', B: 'azul', Y: 'amarelo', G: 'incolor' };
 const BIT = { R: 1, B: 2, Y: 4, G: 8 };
 const MULTI = { 0: 'BY', 1: 'BR', 2: 'YR', 3: 'BR', 4: 'YR', 5: 'BYR', 6: 'BY', 7: 'YR', 8: 'BY', 9: 'BR' };
 
-// ---------------------------------------------------------------- aleatório com semente
 class RNG {
   constructor(seed) { this.s = (seed >>> 0) || 1; }
-  random() {               // mulberry32
+  random() {
     let t = (this.s += 0x6D2B79F5) >>> 0;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -131,11 +93,10 @@ class RNG {
   sample(a, k) { return this.shuffle(a.slice()).slice(0, Math.min(k, a.length)); }
 }
 
-// ---------------------------------------------------------------- cartas
 class Card {
   constructor(id, n, suits) {
     this.id = id; this.n = n;
-    this.suits = suits.split('');                 // [] = incolor
+    this.suits = suits.split('');
     this.mask = suits ? this.suits.reduce((m, s) => m | BIT[s], 0) : BIT.G;
     this.kind = !suits ? 'incolor' : (suits.length > 1 ? 'multi' : 'mono');
   }
@@ -151,7 +112,6 @@ const DECK = (() => {
   return d;
 })();
 
-// ---------------------------------------------------------------- combinações
 const COMBO_LABELS = {
   seq5_naipe: 'Sequência de 5 do mesmo naipe', quina: 'Quina',
   seq4_naipe: 'Sequência de 4 do mesmo naipe', seq5: 'Sequência de 5',
@@ -161,7 +121,6 @@ const COMBO_LABELS = {
   par: 'Par', maior_carta: 'Maior carta',
 };
 const DEFAULT_ORDER = Object.keys(COMBO_LABELS);
-// sequências SEM volta (8-9-0 não vale)
 const RUNS = {};
 for (const L of [3, 4, 5]) {
   RUNS[L] = [];
@@ -196,13 +155,17 @@ function* combinations(arr, k, start = 0, cur = []) {
   for (let i = start; i < arr.length; i++) { cur.push(arr[i]); yield* combinations(arr, k, i + 1, cur); cur.pop(); }
 }
 
-// chave comparável: [nível, números em ordem decrescente]
 function cmpKey(a, b) {
   if (a[0] !== b[0]) return a[0] - b[0];
   for (let i = 0; i < Math.max(a[1].length, b[1].length); i++) {
     const x = a[1][i] ?? -1, y = b[1][i] ?? -1;
     if (x !== y) return x - y;
   }
+  return 0;
+}
+
+function cmpArr(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return 0;
 }
 
@@ -239,18 +202,18 @@ class Scorer {
 }
 
 class RuleError extends Error {}
-
 const rm = (arr, x) => { const i = arr.indexOf(x); if (i < 0) throw new RuleError('carta ausente'); arr.splice(i, 1); };
 
-// ---------------------------------------------------------------- partida
 class Game {
-  constructor(players, scorer, rng) {
+  constructor(players, scorer, rng, regras = {}) {
     this.N = players.length;
     if (this.N < 2 || this.N > 5) throw new Error('RAFAZAS aceita de 2 a 5 jogadores');
+    this.maoInicial = regras.maoInicial ?? 4;
+    this.compra = regras.compra ?? true;
     this.bots = players; this.rng = rng; this.scorer = scorer;
     this.deck = rng.shuffle(DECK.slice());
     this.order = rng.shuffle(SUITS.slice());
-    this.hands = Array.from({ length: this.N }, () => [this.deck.pop(), this.deck.pop(), this.deck.pop(), this.deck.pop()]);
+    this.hands = Array.from({ length: this.N }, () => Array.from({ length: this.maoInicial }, () => this.deck.pop()));
     this.conq = Array.from({ length: this.N }, () => []);
     this.discard = []; this.table = null; this.round = 0;
     this.played = new Map(); this.placed = []; this.curPile = [];
@@ -258,8 +221,11 @@ class Game {
     this.tricksWon = new Array(this.N).fill(0);
     this.abilitiesUsed = new Array(this.N).fill(0);
     this.lastInDraft = [null, null, null, null];
+    this.trickWinners = [null, null, null, null];
+    this.abilityLog = [];
     players.forEach((p, i) => p.setup(this, i));
-    this._setTableSync(this.deck.pop());
+    this._applyTable(this.deck.pop());
+    for (const b of this.bots) b.onEvent('table_set', { card: this.table, inicial: true });
     this.piles = [[this.deck.pop()], [this.deck.pop()], [this.deck.pop()], [this.deck.pop()]];
     this.first = rng.randrange(this.N);
     this.lead = this.first;
@@ -267,31 +233,20 @@ class Game {
 
   async emit(kind, data = {}) { for (const b of this.bots) await b.onEvent(kind, data); }
 
-  _setTableSync(card) {
+  _applyTable(card) {
     this.table = card;
     if (card.suits.length) {
       const weakest = card.suits.reduce((a, b) => (this.order.indexOf(b) > this.order.indexOf(a) ? b : a));
       this.order.splice(this.order.indexOf(weakest), 1);
       this.order.unshift(weakest);
     }
-    for (const b of this.bots) b.onEvent('table_set', { card, inicial: true });
   }
-
-  async setTable(card) {
-    this.table = card;
-    if (card.suits.length) {
-      const weakest = card.suits.reduce((a, b) => (this.order.indexOf(b) > this.order.indexOf(a) ? b : a));
-      this.order.splice(this.order.indexOf(weakest), 1);
-      this.order.unshift(weakest);
-    }
-    await this.emit('table_set', { card });
-  }
+  async setTable(card) { this._applyTable(card); await this.emit('table_set', { card }); }
 
   trickSuits(card, table = this.table) {
     if (card.suits.length) return card.suits;
     return table ? table.suits : [];
   }
-  // chave da vaza: [-posição do naipe, número, nº de naipes]
   tkey(card, order = this.order, table = this.table) {
     const ss = this.trickSuits(card, table);
     const r = ss.length ? Math.min(...ss.map(s => order.indexOf(s))) : 3;
@@ -336,11 +291,12 @@ class Game {
         (x[1].n - y[1].n) || (this.weakestIndex(y[1]) - this.weakestIndex(x[1])) || (seats.indexOf(x[0]) - seats.indexOf(y[0])));
       for (const [s, a] of resOrder) await this.resolve(s, a);
       const w = this.currentWinner();
-      this.tricksWon[w]++;
+      this.tricksWon[w]++; this.trickWinners[r] = w;
+      for (const [s, a] of abil) this.abilityLog.push({ round: r, seat: s, n: a.n });
       await this.emit('trick_won', { seat: w, round: r });
       await this.draft(w, r);
-      for (let s = 0; s < N; s++) if (this.deck.length) this.hands[s].push(this.deck.pop());
-      await this.emit('refill', { round: r });
+      if (this.compra) for (let s = 0; s < N; s++) if (this.deck.length) this.hands[s].push(this.deck.pop());
+      await this.emit('refill', { round: r, compra: this.compra });
       this.lead = w;
     }
     return this.finish();
@@ -438,7 +394,9 @@ class Game {
 
   async finish() {
     const N = this.N;
+    const semCarta = [];
     for (let s = 0; s < N; s++) {
+      if (!this.hands[s].length) { semCarta.push(s); continue; }   // joga com as conquistadas + mesa
       const h = await this.bots[s].chooseFinal();
       rm(this.hands[s], h); this.conq[s].push(h);
     }
@@ -451,32 +409,30 @@ class Game {
     for (const r of results) if (cmpKey(r.key, top) > 0) top = r.key;
     const winners = results.map((r, s) => (cmpKey(r.key, top) === 0 ? s : -1)).filter(s => s >= 0);
     const out = {
-      results, winners, tricksWon: this.tricksWon.slice(), abilitiesUsed: this.abilitiesUsed.slice(),
-      conq: this.conq.map(c => c.slice()), table: this.table, first: this.first, lastInDraft: this.lastInDraft.slice(),
+      results, winners, semCarta, tricksWon: this.tricksWon.slice(), abilitiesUsed: this.abilitiesUsed.slice(),
+      conq: this.conq.map(c => c.slice()), table: this.table, first: this.first,
+      lastInDraft: this.lastInDraft.slice(), trickWinners: this.trickWinners.slice(), abilityLog: this.abilityLog.slice(),
     };
     await this.emit('game_end', { out });
     return out;
   }
 }
 
-function cmpArr(a, b) {
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
-  return 0;
-}
-
-return { SUITS, SUIT_NAMES, RNG, Card, DECK, COMBO_LABELS, DEFAULT_ORDER, RUNS, handCategories, cmpKey, Scorer, RuleError, Game, cmpArr };
+return { SUITS, SUIT_NAMES, RNG, Card, DECK, COMBO_LABELS, DEFAULT_ORDER, RUNS, handCategories, cmpKey, cmpArr, Scorer, RuleError, Game };
 })();
 // ===== bots.mjs =====
 __M['bots'] = (function () {
-// RAFAZAS - bots (tradução da versão Python 2): pontuação + aleatoriedade (softmax).
-const { DECK, RUNS, cmpArr } = __M['engine'];
+// RAFAZAS - bots (versão 3): pontuação + aleatoriedade (softmax).
+// Novidades: parâmetro 'otimismo' (superestima a chance de completar combinações)
+// e 'custo_mao_vazia' (modo sem compra: usar habilidade que esvazia a mão na última rodada).
+const { DECK, RUNS, cmpArr, cmpKey } = __M['engine'];
 
 const BITS = Array.from({ length: 1024 }, (_, m) => { const r = []; for (let n = 0; n < 10; n++) if ((m >> n) & 1) r.push(n); return r; });
 const POP = Array.from({ length: 1024 }, (_, m) => BITS[m].length);
 const ALL_RUNS = [];
 for (const L of [3, 4, 5]) for (const r of RUNS[L]) ALL_RUNS.push([L, r]);
 const RUN_CAT = { 3: 'seq3', 4: 'seq4', 5: 'seq5' };
-const DEFAULTS = { escala_descarte_r4: 3.0, limiar_habilidade: 0.05 };
+const DEFAULTS = { escala_descarte_r4: 3.0, limiar_habilidade: 0.05, otimismo: 1.0, custo_mao_vazia: 2.0 };
 
 function strength(c) {
   let s = (c.n + 1) / 10;
@@ -492,12 +448,17 @@ function goodness(c) {
 }
 const without = (arr, x) => arr.filter(y => y !== x);
 const ckey = cards => cards.map(c => c.id).sort((a, b) => a - b).join(',');
-const idxOf = (order, s) => order.indexOf(s);
 
 class Bot {
   constructor(profile, params, scorer, rng) {
     this.profile = profile;
     this.p = { ...DEFAULTS, ...params };
+    const ot = this.p.otimismo;
+    if (ot !== 1) {                         // bot otimista: acha que vai completar combinações com mais facilidade
+      this.p.q_base = 1 - (1 - this.p.q_base) ** ot;
+      this.p.q_mao = Math.min(0.9, this.p.q_mao * ot);
+      this.p.q_mesa = Math.min(0.9, this.p.q_mesa * ot);
+    }
     this.sc = scorer; this.rng = rng;
     this.V = scorer.botValues(this.p.curva_valor);
   }
@@ -566,7 +527,6 @@ class Bot {
 
   refresh() {
     const g = this.g, me = this.me;
-    this.cache = new Map();
     const mine = new Set([...g.hands[me], ...g.conq[me]]);
     const excl = new Set([...mine, ...this.gone]);
     if (this.p.memoria >= 1) this.takenOthers.forEach(c => excl.add(c));
@@ -680,7 +640,7 @@ class Bot {
 
   tkey(card, order, table) {
     const ss = card.suits.length ? card.suits : (table ? table.suits : []);
-    const r = ss.length ? Math.min(...ss.map(s => idxOf(order, s))) : 3;
+    const r = ss.length ? Math.min(...ss.map(s => order.indexOf(s))) : 3;
     return [-r, card.n, card.suits.length];
   }
 
@@ -769,7 +729,9 @@ class Bot {
     dist.forEach((pr, s) => { if (pr > 0) ev += pr * this.outcomeValue(s, dv); });
     const pw = dist[this.me];
     const handTerm = p.peso_colecao * p.peso_mao * this.pot(g.conq[this.me], handAfter, 4 - r);
-    const score = ev + handTerm - p.peso_futuro * strength(c) * (3 - r) / 3 - p.custo_entregar * goodness(c) * (1 - pw);
+    let score = ev + handTerm - p.peso_futuro * strength(c) * (3 - r) / 3 - p.custo_entregar * goodness(c) * (1 - pw);
+    // modo sem compra: terminar a última rodada sem cartas custa a carta final
+    if (!g.compra && r === 3 && handAfter.length === 0) score -= p.custo_mao_vazia;
     return [score, pw];
   }
 
@@ -863,7 +825,7 @@ class Bot {
               if (d === 'forte') o2.unshift(su); else o2.push(su);
               best = Math.max(best, this.evalTrick(c, o2, table, poolBase, played, later, nHidden, ha)[0]);
             }
-            s = s0 + p.peso_h67 * (best - s0); gain = best - s0;
+            s = s0 + p.peso_h67 * (best - s0); gain = p.peso_h67 * (best - s0);
           } else if (a.n === 8 || a.n === 9) {
             const o2 = order.slice();
             if (a.suits.length) {
@@ -872,7 +834,7 @@ class Bot {
             }
             const pb2 = [...played.values(), a, ...pile];
             const e = this.evalTrick(c, o2, a, pb2, played, later, nHidden, ha)[0];
-            s = s0 + p.peso_h89 * (e - s0); gain = e - s0;
+            s = s0 + p.peso_h89 * (e - s0); gain = p.peso_h89 * (e - s0);
           } else {
             gain = this.abilityGain(a, ha, pw0); s += gain;
           }
@@ -952,7 +914,7 @@ class Bot {
     for (const c of pool) {
       if (c === intended && pool.length > 1) continue;
       let s;
-      if (g.round === 3) s = p.escala_descarte_r4 * this.threatFinal(c);
+      if (g.round === 3) s = p.escala_descarte_r4 * (p.peso_negar > 0 ? this.threatFinal(c) : 0.2 * goodness(c));
       else s = p.peso_negar * this.threat(c, this.others) + 0.5 * pNext * p.peso_colecao * this.pickval(c);
       opts.push(c); scores.push(s);
     }
@@ -1020,7 +982,7 @@ class Bot {
     let best = null, bk = null;
     for (const h of g.hands[this.me]) {
       const k = this.sc.best([...conq, h, g.table])[0];
-      if (!bk || cmpKeyLocal(k, bk) > 0) { bk = k; best = h; }
+      if (!bk || cmpKey(k, bk) > 0) { bk = k; best = h; }
     }
     return best;
   }
@@ -1039,34 +1001,25 @@ class Bot {
   }
 }
 
-function cmpKeyLocal(a, b) {
-  if (a[0] !== b[0]) return a[0] - b[0];
-  for (let i = 0; i < Math.max(a[1].length, b[1].length); i++) {
-    const x = a[1][i] ?? -1, y = b[1][i] ?? -1;
-    if (x !== y) return x - y;
-  }
-  return 0;
-}
-
 return { strength, goodness, Bot };
 })();
 // ===== app.mjs =====
 __M['app'] = (function () {
 // RAFAZAS - aplicativo para navegador (Jogador vs IA).
-// Toda a tela é desenhada num "palco" de 1280 x 640 que é ampliado ou reduzido
-// para caber na janela (computador ou celular na horizontal).
+// Toda a tela é desenhada num "palco" de 1280 x 640 ampliado ou reduzido para caber na janela.
 const { Game, Scorer, RNG, COMBO_LABELS, SUIT_NAMES, DECK } = __M['engine'];
 const { Bot } = __M['bots'];
-const { CONFIG } = __M['config'];
+const { CONFIG, MODOS, VERSAO, paramsBot } = __M['config'];
 
 // ======================= AJUSTES =======================
 const VELOCIDADE = globalThis.RAFAZAS_VELOCIDADE ?? 1.0;   // 1,0 = normal; 0,5 = IAs mais rápidas; 2,0 = mais lentas
+const TOQUES_MODO = 5;                                       // toques na carta 5 tricolor do menu para trocar o modo
 // =======================================================
 
 const LW = 1280, LH = 640, RATIO = 88 / 63.5;
 const COR = {
   dourado: '#E0A526', branco: '#F5F5F5', cinza: '#A0A6B2', cinzaEsc: '#5F6470',
-  roxo: '#BEA0FF', azulInfo: '#82C8FF', vermelho: '#F57369',
+  roxo: '#BEA0FF', azulInfo: '#82C8FF', vermelho: '#F57369', laranja: '#FF9A3C',
 };
 const NAIPE_RGB = { R: '#D2342B', B: '#1F5FB4', Y: '#F2C230', G: '#9A9A9A' };
 const NAIPE_TXT = { R: '#F57369', B: '#78AAF5', Y: '#F5CD5A', G: '#C3C3C3' };
@@ -1089,11 +1042,17 @@ const ordenar = cs => cs.slice().sort((a, b) => (a.n - b.n) || (a.id - b.id));
 const nomeCarta = c => !c.suits.length ? `${c.n} incolor`
   : `${c.n} ` + c.suits.slice().sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)).map(s => SUIT_NAMES[s]).join('/');
 const ordemTxt = o => o.map(s => SUIT_NAMES[s]).join(' > ');
+const comboNome = c => (c === 'maior_carta' ? 'Nenhuma combinação' : COMBO_LABELS[c]);
+
+function lerModo() {
+  try { const m = localStorage.getItem('rafazas_modo'); return MODOS[m] ? m : 'standard'; } catch (e) { return 'standard'; }
+}
+function salvarModo(m) { try { localStorage.setItem('rafazas_modo', m); } catch (e) { /* sem armazenamento */ } }
 
 // ======================================================================
-// Pequenos construtores de HTML (coordenadas do palco)
+// Construtores de HTML (coordenadas do palco)
 // ======================================================================
-const ANC = { tl: '0,0', tc: '-50%,0', tr: '-100%,0', c: '-50%,-50%', ml: '0,-50%', mr: '-100%,-50%', bc: '-50%,-100%', bl: '0,-100%' };
+const ANC = { tl: '0,0', tc: '-50%,0', tr: '-100%,0', c: '-50%,-50%', ml: '0,-50%', mr: '-100%,-50%', bc: '-50%,-100%', bl: '0,-100%', br: '-100%,-100%' };
 function txt(s, x, y, size = 16, cor = COR.branco, bold = false, anc = 'tl', extra = '') {
   return `<div class="txt" style="left:${x}px;top:${y}px;font-size:${size}px;color:${cor};font-weight:${bold ? 700 : 400};transform:translate(${ANC[anc]});${extra}">${esc(s)}</div>`;
 }
@@ -1138,7 +1097,7 @@ function fileira(cartas, cx, cy, w, espaco, passoMax) {
 }
 
 // ======================================================================
-// Jogador humano: o motor o trata como outro jogador qualquer
+// Jogador humano
 // ======================================================================
 class Humano {
   constructor(app, scorer, nomes) {
@@ -1149,16 +1108,13 @@ class Humano {
   }
   n(s) { return s === this.me ? 'Você' : this.nomes[s]; }
   add(t, cor = COR.branco) { this.log.push([t, cor]); if (this.log.length > 200) this.log.shift(); }
-  async espera(seg) {
-    await sleep(seg * 1000 * VELOCIDADE);
-    if (this.abortado) throw new Abortar();
-  }
+  async espera(seg) { await sleep(seg * 1000 * VELOCIDADE); if (this.abortado) throw new Abortar(); }
   abortar() { this.abortado = true; if (this.rejeitar) this.rejeitar(new Abortar()); }
   pedir(tipo, dados = {}) {
     if (this.abortado) return Promise.reject(new Abortar());
     this.pid++;
     this.pedido = { id: this.pid, tipo, ...dados };
-    this.app.novoPedido();
+    this.app.render();
     return new Promise((res, rej) => { this.resolver = res; this.rejeitar = rej; });
   }
   responder(v) {
@@ -1167,7 +1123,6 @@ class Humano {
     this.app.render();
     if (r) r(v);
   }
-
   setup(g, seat) { this.g = g; this.me = seat; }
 
   async onEvent(k, d) {
@@ -1177,6 +1132,7 @@ class Humano {
     let pausa = 0;
     switch (k) {
       case 'setup_done':
+        if (!g.compra) this.add(`Modo developing: cada jogador começa com ${g.maoInicial} cartas e não compra por rodada.`, COR.laranja);
         this.add(`Ordem inicial dos naipes: ${ordemTxt(g.order)}.`, COR.cinza);
         this.add(`Carta da mesa inicial: ${nomeCarta(g.table)}.`, COR.cinza);
         this.add(`Quem abre a rodada 1: ${this.n(g.first)}.`, COR.cinza);
@@ -1255,24 +1211,23 @@ class Humano {
         pausa = 1.0; break;
       }
       case 'refill':
-        if (d.round < 3) this.add('Todos compram 1 carta.', COR.cinza);
+        if (d.round < 3 && d.compra) this.add('Todos compram 1 carta.', COR.cinza);
         break;
       case 'game_end':
+        for (const s of d.out.semCarta)
+          this.add(`${this.n(s)} ficou sem cartas: joga com as conquistadas + carta da mesa.`, COR.laranja);
         this.fase = 'fim'; this.fim = d.out; break;
     }
     this.app.render();
     if (pausa) await this.espera(pausa);
   }
 
-  // ---------------- decisões
   async chooseTurn() { return this.pedir('turno', { mao: ordenar(this.g.hands[this.me]) }); }
   async ability01(a) {
     const g = this.g;
     return this.pedir('h01', { carta: a, conq: g.conq[this.me].slice(), mao: ordenar(g.hands[this.me]) });
   }
-  async ability23Return(k, drawn) {
-    return this.pedir('h23', { k, mao: ordenar(this.g.hands[this.me]), novas: drawn.slice() });
-  }
+  async ability23Return(k, drawn) { return this.pedir('h23', { k, mao: ordenar(this.g.hands[this.me]), novas: drawn.slice() }); }
   async ability45(a) {
     const g = this.g;
     return this.pedir('h45', { carta: a, monte: g.curPile.slice(), mao: ordenar(g.hands[this.me]) });
@@ -1300,14 +1255,12 @@ class Humano {
 // ======================================================================
 // Aplicativo
 // ======================================================================
-const PERFIS = Object.fromEntries(Object.entries(CONFIG.perfis).map(([k, v]) => [k, { ...CONFIG.padrao, ...v }]));
+const ESTILOS = ['disputador', 'colecionador', 'manipulador', 'oportunista'];
+const NIVEL = ['facil', 'normal', 'dificil'];
 
 function perfisIA(dific, n, rng) {
-  if (dific === 0) return Array(n).fill('iniciante');
-  if (dific === 2) return Array(n).fill('calculista');
-  const r = [];
-  for (let i = 0; i < n; i++) r.push(rng.choice(Object.keys(PERFIS).filter(p => !(p === 'calculista' && r.includes('calculista')))));
-  return r;
+  if (dific === 2) return Array(n).fill('calculista');      // Difícil: especialistas
+  return Array.from({ length: n }, () => rng.choice(ESTILOS));
 }
 
 const POS_ADV = {
@@ -1324,7 +1277,9 @@ function posVaza(n, i) {
   return [CENTRO[0] + dx / d * 150, CENTRO[1] + dy / d * 96];
 }
 function maoPos(n) {
-  const w = 96, gap = 14, total = n * w + (n - 1) * gap, x0 = 640 - total / 2 + w / 2;
+  const gap = n > 6 ? 8 : 14;
+  const w = Math.min(96, (840 - (n - 1) * gap) / Math.max(1, n));
+  const total = n * w + (n - 1) * gap, x0 = 640 - total / 2 + w / 2;
   return Array.from({ length: n }, (_, i) => [x0 + i * (w + gap), 548, w]);
 }
 
@@ -1333,6 +1288,8 @@ class App {
     this.stage = stage;
     this.estado = 'menu'; this.overlay = null;
     this.nJog = 4; this.dific = 1;
+    this.modo = lerModo();
+    this.toquesLogo = []; this.aviso = null;
     this.h = null; this.ui = {}; this.pedidoVisto = null; this.erro = null;
     this.scorer = new Scorer(CONFIG.ordem_combinacoes);
     stage.addEventListener('click', e => {
@@ -1347,13 +1304,32 @@ class App {
   }
 
   precarregar() {
-    const keys = ['verso', ...DECK.map(c => c.key())];
-    this._imgs = keys.map(k => { const im = new Image(); im.src = `img/cartas/${k}.webp`; return im; });
+    this._imgs = ['verso', ...DECK.map(c => c.key())].map(k => { const im = new Image(); im.src = `img/cartas/${k}.webp`; return im; });
   }
 
   ajustar() {
     const s = Math.min(window.innerWidth / LW, window.innerHeight / LH);
     this.stage.style.transform = `translate(${(window.innerWidth - LW * s) / 2}px, ${(window.innerHeight - LH * s) / 2}px) scale(${s})`;
+  }
+
+  // ------------------------------------------------------------ modo (botão escondido)
+  toqueLogo() {
+    const agora = Date.now();
+    this.toquesLogo = this.toquesLogo.filter(t => agora - t < 3000);
+    this.toquesLogo.push(agora);
+    if (this.toquesLogo.length >= TOQUES_MODO) {
+      this.toquesLogo = [];
+      this.modo = this.modo === 'standard' ? 'developing' : 'standard';
+      salvarModo(this.modo);
+      this.mostrarAviso(this.modo === 'developing'
+        ? 'Modo DEVELOPING ativado: 8 cartas iniciais, sem compra.'
+        : 'Modo STANDARD ativado: regra original.');
+    }
+  }
+  mostrarAviso(t) {
+    this.aviso = t; this.render();
+    clearTimeout(this._tAviso);
+    this._tAviso = setTimeout(() => { this.aviso = null; this.render(); }, 2600);
   }
 
   // ------------------------------------------------------------ partida
@@ -1362,12 +1338,13 @@ class App {
     const seed = semente ?? Math.floor(Math.random() * 1e9) + 1;
     const rng = new RNG(seed);
     const perfis = perfisIA(this.dific, this.nJog - 1, rng);
+    const nivel = NIVEL[this.dific];
     const nomes = ['Você', ...perfis.map((_, i) => `IA ${i + 1}`)];
     const h = new Humano(this, this.scorer, nomes);
-    const jogadores = [h, ...perfis.map((p, i) => new Bot(p, PERFIS[p], this.scorer, new RNG(seed * 31 + i + 1)))];
-    this.h = h; this.perfis = perfis; this.nomes = nomes; this.semente = seed;
+    const jogadores = [h, ...perfis.map((p, i) => new Bot(p, paramsBot(p, nivel), this.scorer, new RNG(seed * 31 + i + 1)))];
+    this.h = h; this.perfis = perfis; this.nomes = nomes; this.semente = seed; this.modoPartida = this.modo;
     this.ui = {}; this.pedidoVisto = null; this.erro = null; this.overlay = null; this.estado = 'jogo';
-    const g = new Game(jogadores, this.scorer, rng);
+    const g = new Game(jogadores, this.scorer, rng, MODOS[this.modo]);
     this.render();
     g.play().then(() => this.render()).catch(e => {
       if (e instanceof Abortar || h !== this.h) return;
@@ -1375,7 +1352,6 @@ class App {
     });
   }
   irMenu() { if (this.h) this.h.abortar(); this.h = null; this.overlay = null; this.estado = 'menu'; this.render(); }
-  novoPedido() { this.render(); }
 
   // ------------------------------------------------------------ entrada
   tecla(e) {
@@ -1396,6 +1372,7 @@ class App {
     const h = this.h, p = h && h.pedido, ui = this.ui;
     const alterna = (k, v) => { ui[k] = ui[k] === v ? null : v; };
     switch (cmd) {
+      case 'logo': this.toqueLogo(); return;
       case 'jog': this.nJog = i; break;
       case 'dif': this.dific = i; break;
       case 'jogar': this.novaPartida(); return;
@@ -1450,7 +1427,7 @@ class App {
     switch (p.tipo) {
       case 'h01': if (ui.c != null && ui.m != null) h.responder([p.conq[ui.c], p.mao[ui.m]]); break;
       case 'h45': if (ui.p != null && ui.m != null) h.responder([p.monte[ui.p], p.mao[ui.m]]); break;
-      case 'h23': if (ui.ret && ui.ret.size === p.k) h.responder([...ui.ret].sort().map(i => p.mao[i])); break;
+      case 'h23': if (ui.ret && ui.ret.size === p.k) h.responder([...ui.ret].sort((a, b) => a - b).map(i => p.mao[i])); break;
       case 'h67': if (ui.op != null) h.responder([p.ops[ui.op].su, p.ops[ui.op].d]); break;
       case 'enviar': case 'conquistar': case 'final': if (ui.x != null) h.responder((p.pool || p.mao)[ui.x]); break;
       case 'ultimo': if (ui.pk != null && ui.mesa != null) h.responder([p.pool[ui.pk], p.pool[ui.mesa]]); break;
@@ -1467,18 +1444,26 @@ class App {
 
   // ------------------------------------------------------------ desenho
   render() {
-    let html = '';
-    if (this.estado === 'menu') html = this.telaMenu();
-    else html = this.telaJogo();
+    let html = this.estado === 'menu' ? this.telaMenu() : this.telaJogo();
     if (this.overlay === 'ajuda') html += this.telaAjuda();
     else if (this.overlay === 'pausa') html += this.telaPausa();
+    html += this.selo();
+    if (this.aviso) html += `<div class="aviso">${esc(this.aviso)}</div>`;
     this.stage.innerHTML = html;
+  }
+
+  selo() {
+    const modo = this.estado === 'jogo' && this.modoPartida ? this.modoPartida : this.modo;
+    const dev = modo === 'developing';
+    return txt(`${VERSAO} · ${modo}`, 1274, 636, 11, dev ? COR.laranja : COR.cinzaEsc, dev, 'br');
   }
 
   telaMenu() {
     let s = '';
-    const fan = ['5_RBY', '9_RB', '0_BY', '7_RY', '3_Y', '6_B', '8_R'];
-    fan.forEach((k, i) => { s += carta(k, 640 + (i - 3) * 66, 128 + Math.abs(i - 3) * 9, 100, { rot: (i - 3) * 9 }); });
+    const fan = ['9_RB', '0_BY', '7_RY', '5_RBY', '3_Y', '6_B', '8_R'];
+    fan.forEach((k, i) => {
+      s += carta(k, 640 + (i - 3) * 66, 128 + Math.abs(i - 3) * 9, 100, { rot: (i - 3) * 9, act: k === '5_RBY' ? 'logo' : null });
+    });
     s += txt('RAFAZAS', 640, 222, 76, COR.branco, true, 'tc', 'letter-spacing:2px');
     ['R', 'B', 'Y'].forEach((su, i) => { s += icone(su, 590 + i * 50, 322, 26, NAIPE_RGB[su], '#FFFFFF'); });
     s += txt('Um jogo de vazas avançado com coleção de cartas', 640, 342, 17, COR.cinza, false, 'tc');
@@ -1487,10 +1472,11 @@ class App {
     s += txt('recomendado: 3 ou 4', 640, 443, 12, COR.cinzaEsc, false, 'tc');
     s += txt('Dificuldade', 640, 462, 17, COR.dourado, true, 'tc');
     ['Fácil', 'Normal', 'Difícil'].forEach((nm, i) => { s += botao(nm, 448 + i * 132, 486, 120, 40, `dif:${i}`, { marcado: i === this.dific }); });
+    if (this.modo === 'developing') s += txt('Modo developing: 8 cartas iniciais, sem compra por rodada', 640, 531, 13, COR.laranja, true, 'tc');
     s += botao('Jogar', 430, 552, 180, 52, 'jogar', { primario: true, size: 20 });
     s += botao('Como jogar', 622, 552, 140, 52, 'ajuda');
     s += botao('Tela cheia', 774, 552, 120, 52, 'telacheia', { size: 15 });
-    s += txt('ESC: pausa\u00a0\u00a0·\u00a0\u00a0Enter: confirmar', 1270, 630, 11, COR.cinzaEsc, false, 'bl', 'transform:translate(-100%,-100%)');
+    s += txt('ESC: pausa\u00a0\u00a0·\u00a0\u00a0Enter: confirmar', 8, 636, 11, COR.cinzaEsc, false, 'bl');
     return s;
   }
 
@@ -1498,12 +1484,11 @@ class App {
     const h = this.h;
     if (this.erro) return this.telaErro();
     if (!h || !h.g) return txt('Embaralhando...', 640, 320, 28, COR.branco, true, 'c');
-    const g = h.g, p = h.pedido, N = g.N, ui = this.ui;
+    const g = h.g, p = h.pedido, N = g.N;
     if (p && this.pedidoVisto !== p.id) { this.pedidoVisto = p.id; this.ui = {}; }
-    const tipo = p ? p.tipo : null;
+    const ui = this.ui, tipo = p ? p.tipo : null;
     let s = '';
 
-    // ---- painel esquerdo
     s += painel(8, 8, 204, 624);
     s += txt(`RODADA ${g.round + 1} / 4`, 110, 20, 22, COR.dourado, true, 'tc');
     s += txt('Força dos naipes', 110, 56, 14, COR.cinza, false, 'tc');
@@ -1522,23 +1507,20 @@ class App {
     s += g.conq[0].length ? fileira(g.conq[0], 110, 506, 50, 184, 54) : txt('nenhuma ainda', 110, 500, 13, COR.cinzaEsc, false, 'tc');
     s += txt(`Vazas vencidas: ${g.tricksWon[0]}`, 110, 596, 16, COR.branco, true, 'tc');
 
-    // ---- adversários
     POS_ADV[N].forEach(([cx, cy], k) => {
       const i = k + 1, vez = h.vez === i, x = cx - 105, y = cy - 44;
       s += painel(x, y, 210, 88, vez ? COR.dourado : '#3C4864');
       s += txt(h.n(i), cx, y + 6, 17, vez ? COR.dourado : COR.branco, true, 'tc');
-      for (let j = 0; j < g.hands[i].length; j++) s += carta('verso', x + 22 + j * 11, y + 52, 26, { sombra: false });
-      s += txt(`${g.hands[i].length} na mão`, x + 10, y + 70, 11, COR.cinza);
+      const nm = g.hands[i].length, passo = nm > 5 ? 7 : 11;
+      for (let j = 0; j < nm; j++) s += carta('verso', x + 22 + j * passo, y + 52, 26, { sombra: false });
+      s += txt(`${nm} na mão`, x + 10, y + 70, 11, COR.cinza);
       s += txt(`Conquistadas: ${g.conq[i].length}`, x + 200, y + 30, 12, COR.cinza, false, 'tr');
       s += txt(`Vazas: ${g.tricksWon[i]}`, x + 200, y + 47, 12, COR.cinza, false, 'tr');
       if (vez) s += txt(h.status[i] || 'jogando...', x + 200, y + 66, 12, COR.dourado, true, 'tr');
     });
 
-    // ---- centro: vaza ou draft
-    if (h.fase === 'draft' && h.draft) s += this.desenharDraft();
-    else s += this.desenharVaza();
+    s += (h.fase === 'draft' && h.draft) ? this.desenharDraft() : this.desenharVaza();
 
-    // ---- mensagem
     let msg = '', corMsg = COR.branco;
     if (tipo === 'turno') [msg, corMsg] = this.msgTurno();
     else if (tipo === 'continuar') {
@@ -1547,7 +1529,6 @@ class App {
     } else if (!tipo && !h.fim && h.vez != null && h.vez !== 0) { msg = `Vez de ${h.n(h.vez)}...`; corMsg = COR.cinza; }
     if (msg) s += txt(msg, 640, 424, 17, corMsg, true, 'c');
 
-    // ---- mão
     const mao = tipo === 'turno' ? p.mao : ordenar(g.hands[0]);
     maoPos(mao.length).forEach(([cx, cy, w], k) => {
       const c = mao[k], eHab = tipo === 'turno' && ui.hab === k, eSel = tipo === 'turno' && ui.sel === k;
@@ -1564,11 +1545,10 @@ class App {
       s += carta(c.key(), cx, cy, w, {
         act: tipo === 'turno' ? `mao:${k}` : null, cls: tipo === 'turno' ? 'mao' : '',
         raise: (eHab || eSel) ? 22 : 0, glow: eHab ? 'roxo' : (eSel ? 'dourado' : null),
-        lbl, lblCor, lblSize: 11, under, underCor,
+        lbl, lblCor, lblSize: w < 90 ? 10 : 11, under, underCor, underSize: w < 90 ? 11 : 12,
       });
     });
 
-    // ---- registro e botões
     s += painel(1068, 8, 204, 404);
     s += txt('Acontecimentos', 1170, 16, 15, COR.dourado, true, 'tc');
     s += bloco(h.log.slice(-40).map(([t, c]) => `<div style="color:${c}">${esc(t)}</div>`).join(''), 1078, 40, 186, 12.5, COR.branco, 'height:364px', 'log');
@@ -1585,11 +1565,13 @@ class App {
   }
 
   msgTurno() {
-    const ui = this.ui, mao = this.h.pedido.mao;
-    if (ui.modoHab) return ['Escolha a carta que será a HABILIDADE (fica oculta até a resolução).', COR.roxo];
+    const ui = this.ui, g = this.h.g, mao = this.h.pedido.mao;
+    const esvazia = !g.compra && g.round === 3 && mao.length === 2;
+    if (ui.modoHab) return [esvazia ? 'Atenção: usar habilidade agora deixa você sem a carta final.' : 'Escolha a carta que será a HABILIDADE (fica oculta até a resolução).', esvazia ? COR.laranja : COR.roxo];
     if (ui.hab != null) {
       const hb = mao[ui.hab];
       if (ui.sel == null) return [`Habilidade ${hb.n}: ${habTxt(hb.n)} Agora escolha a carta da VAZA.`, COR.roxo];
+      if (esvazia) return ['Você ficará sem cartas: jogará com as conquistadas + carta da mesa. Toque em Jogar carta.', COR.laranja];
       return [`Habilidade ${hb.n} + vaza ${mao[ui.sel].n}. Toque em Jogar carta.`, COR.dourado];
     }
     if (ui.sel != null) return ['Toque em Jogar carta para confirmar.', COR.dourado];
@@ -1598,12 +1580,10 @@ class App {
 
   desenharVaza() {
     const h = this.h, g = h.g, N = g.N;
-    let s = '', rot = '';
-    let venc = null;
+    let s = '', rot = '', venc = null;
     if (g.played.size) venc = g.currentWinner();
     for (const [i, c] of g.played) {
       const [px, py] = posVaza(N, i);
-      // habilidade: para dentro da mesa (laterais e topo), para fora (você e o jogador do topo central)
       const fora = i === 0 || Math.abs(px - CENTRO[0]) < 1;
       const lado = fora ? (i === 0 ? -1 : 1) : (px < CENTRO[0] ? 1 : -1);
       const hx = px + lado * 50, hy = py + 38;
@@ -1642,7 +1622,6 @@ class App {
     return s;
   }
 
-  // ------------------------------------------------------------ janelas de decisão
   caixa(titulo, sub, x = 190, y = 36, w = 900, hgt = 568) {
     let s = '<div class="escurece" style="background:rgba(0,0,0,0.55)"></div>';
     s += painel(x, y, w, hgt, COR.dourado, 0.96);
@@ -1741,7 +1720,7 @@ class App {
       s += this.caixa('Fim da partida: complete suas 5 conquistadas', 'Escolha 1 carta da mão. Abaixo de cada carta aparece a sua melhor combinação com ela (junto com a carta da mesa).');
       [r, y] = this.linha('Sua mão', p.mao, 118, 104, {
         act: 'sel', marcas: ui.x != null ? { [ui.x]: ['ESCOLHIDA', COR.dourado, 'dourado'] } : {},
-        unders: p.combos.map(c => [COMBO_LABELS[c] === 'Maior carta' ? 'Nenhuma combinação' : COMBO_LABELS[c], COR.dourado]) });
+        unders: p.combos.map(c => [comboNome(c), COR.dourado]) });
       s += r;
       const g = this.h.g;
       [r] = this.linha('Suas conquistadas + carta da mesa', [...g.conq[0], g.table], y + 6, 70); s += r;
@@ -1750,7 +1729,6 @@ class App {
     return s;
   }
 
-  // ------------------------------------------------------------ fim, ajuda, pausa, erro
   telaFim() {
     const h = this.h, fim = h.fim, N = fim.conq.length, w = fim.winners;
     let s = '<div class="escurece" style="background:rgba(0,0,0,0.78)"></div>';
@@ -1763,8 +1741,9 @@ class App {
       const y = 116 + i * (alt + 8), venc = w.includes(i), res = fim.results[i];
       s += painel(70, y, 1140, alt, venc ? COR.dourado : '#3C4864', 0.9);
       s += txt(h.n(i) + (i === 0 ? '' : `  (${this.perfis[i - 1]})`), 88, y + alt * 0.12, Math.min(18, alt * 0.22), venc ? COR.dourado : COR.branco, true);
-      s += txt(res.cat === 'maior_carta' ? 'Nenhuma combinação' : COMBO_LABELS[res.cat], 88, y + alt * 0.42, Math.min(16, alt * 0.2), COR.branco, true);
-      s += txt(`Vazas: ${fim.tricksWon[i]}\u00a0\u00a0\u00a0Habilidades: ${fim.abilitiesUsed[i]}`, 88, y + alt * 0.72, Math.min(13, alt * 0.17), COR.cinza);
+      s += txt(comboNome(res.cat), 88, y + alt * 0.42, Math.min(16, alt * 0.2), COR.branco, true);
+      const semC = fim.semCarta.includes(i) ? '\u00a0\u00a0\u00a0(sem carta final)' : '';
+      s += txt(`Vazas: ${fim.tricksWon[i]}\u00a0\u00a0\u00a0Habilidades: ${fim.abilitiesUsed[i]}${semC}`, 88, y + alt * 0.72, Math.min(13, alt * 0.17), semC ? COR.laranja : COR.cinza);
       const usadas = new Set(res.cards5), cw = (alt - 12) / RATIO;
       ordenar(fim.conq[i]).forEach((c, j) => {
         s += carta(c.key(), 520 + j * (cw + 10), y + alt / 2, cw, { glow: usadas.has(c) ? 'dourado' : null, sombra: false });
@@ -1774,26 +1753,29 @@ class App {
     s += txt('Cartas com contorno dourado formam a melhor mão.', 640, 562, 13, COR.cinza, false, 'tc');
     s += botao('Jogar novamente', 410, 582, 220, 50, 'jogar', { primario: true, size: 18 });
     s += botao('Menu principal', 650, 582, 220, 50, 'menu', { size: 18 });
-    s += txt(`Semente da partida: ${this.semente}`, 1270, 632, 11, COR.cinzaEsc, false, 'tr', 'transform:translate(-100%,-100%)');
+    s += txt(`Semente: ${this.semente}`, 8, 636, 11, COR.cinzaEsc, false, 'bl');
     return s;
   }
 
   telaAjuda() {
+    const dev = (this.estado === 'jogo' ? this.modoPartida : this.modo) === 'developing';
     let s = '<div class="escurece" style="background:rgba(0,0,0,0.75)"></div>';
     s += painel(60, 20, 1160, 600, COR.dourado, 0.97);
     s += txt('Como jogar', 640, 30, 28, COR.dourado, true, 'tc');
-    const sec = (t) => `<div class="sec">${esc(t)}</div>`, par = t => `<p>${esc(t)}</p>`;
-    let c1 = sec('A RODADA')
+    const sec = t => `<div class="sec">${esc(t)}</div>`, par = t => `<p>${esc(t)}</p>`;
+    const c1 = sec('A RODADA')
       + par('1. Cada jogador pode baixar 1 habilidade (oculta) e joga 1 carta na vaza. Não é obrigatório seguir o naipe.')
       + par('2. As habilidades são reveladas e resolvidas do menor para o maior número.')
       + par('3. Vence a vaza o naipe mais forte; empate: maior número; depois mais naipes.')
       + par('4. Draft: o vencedor separa 1 carta para o próximo monte e conquista 1; os demais conquistam em sentido horário; o último conquista 1 e escolhe a nova carta da mesa.')
-      + par('5. Todos compram 1 carta. Após 4 rodadas, cada um adiciona 1 carta da mão às conquistadas e forma a melhor mão de 5 com elas e a carta da mesa.')
+      + (dev
+        ? par('5. Modo developing: cada jogador começa com 8 cartas e NÃO compra por rodada. Após 4 rodadas, adiciona 1 carta da mão às conquistadas; quem ficar sem cartas joga com as conquistadas + carta da mesa.')
+        : par('5. Todos compram 1 carta. Após 4 rodadas, cada um adiciona 1 carta da mão às conquistadas e forma a melhor mão de 5 com elas e a carta da mesa.'))
       + sec('NAIPES')
       + par('O naipe CLARO é o mais forte. A carta da mesa leva o seu naipe mais fraco para a posição mais forte. Incolores assumem o naipe da carta da mesa na vaza.')
       + sec('HABILIDADES') + [0, 2, 4, 6, 8].map(k => par(`${k}/${k + 1}: ${HAB[k]}`)).join('');
     s += bloco(c1, 96, 76, 640, 14.5, COR.branco, 'line-height:1.35');
-    let c2 = sec('COMBINAÇÕES (da mais forte para a mais fraca)')
+    const c2 = sec('COMBINAÇÕES (da mais forte para a mais fraca)')
       + this.scorer.order.map((c, i) => par(`${i + 1}. ${COMBO_LABELS[c]}`)).join('')
       + par(`${this.scorer.order.length + 1}. Nenhuma combinação (vale a carta mais alta)`)
       + `<p style="color:${COR.cinza}">Sequências não dão a volta (8-9-0 não vale).</p>`;
@@ -1815,7 +1797,7 @@ class App {
   telaErro() {
     let s = txt('Ocorreu um erro na partida', 640, 40, 28, COR.vermelho, true, 'tc');
     s += txt('Copie a mensagem abaixo e envie para correção.', 640, 80, 15, COR.cinza, false, 'tc');
-    s += bloco(esc(this.erro).replace(/\n/g, '<br>'), 100, 120, 1080, 12, COR.branco, 'height:400px;overflow:auto;user-select:text;font-family:monospace');
+    s += bloco(esc(this.erro).replace(/\n/g, '<br>'), 100, 120, 1080, 12, COR.branco, 'height:400px;overflow:auto;user-select:text;font-family:monospace;pointer-events:auto');
     s += botao('Menu principal', 540, 560, 200, 50, 'menu', { primario: true });
     return s;
   }
