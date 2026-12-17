@@ -53,6 +53,13 @@ body { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; use
 .opcao { border: 2px solid #46526E; border-radius: 12px; background: #1C2438; cursor: pointer; }
 .opcao.marcada { background: #3C5A96; border-color: #E0A526; }
 
+/* aviso temporário (troca de modo) */
+.aviso {
+  left: 340px; top: 284px; width: 600px; padding: 18px 22px; text-align: center; font-size: 19px; font-weight: 700;
+  color: #14213D; background: #FF9A3C; border: 3px solid #FFD2A6; border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .6); pointer-events: none; z-index: 5;
+}
+
 /* Celular em pé: pede para girar */
 #girar { display: none; }
 @media (orientation: portrait) and (max-width: 900px) {
